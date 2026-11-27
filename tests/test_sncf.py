@@ -151,8 +151,8 @@ def test_station_ids_and_stop_date_times_precedence():
     tz = ZoneInfo("Europe/Paris")
     query_time = datetime(2026, 9, 28, 7, 0, tzinfo=tz)
 
-    assert CommuteDirection.ANTIBES_TO_NICE.origin_id == "stop_area:SNCF:87757674"
-    assert CommuteDirection.ANTIBES_TO_NICE.destination_id == "stop_area:SNCF:87756056"
+    assert CommuteDirection.ANTIBES_TO_NICE.origin_id == "stop_area:SNC:FR::LMU:690f1df0-cb0a-11e8-8bfa-f784c1c7c611:"
+    assert CommuteDirection.ANTIBES_TO_NICE.destination_id == "stop_area:SNC:FR::LMU:6c1a3b10-cb0a-11e8-8bfa-f784c1c7c611:"
 
     # Simulate train that originated in Cannes earlier (e.g. 06:50), but departs Antibes at 07:15
     mock_data = {
@@ -222,4 +222,59 @@ async def test_get_next_trains_excludes_long_distance_trains(monkeypatch):
 
     assert captured_params is not None
     assert captured_params.get("forbidden_uris[]") == "physical_mode:LongDistanceTrain"
+
+
+def test_netex_response_parsing_trip_short_name_and_null_disruption_title():
+    client = SncfClient(api_key="dummy", timezone="Europe/Paris")
+    tz = ZoneInfo("Europe/Paris")
+    query_time = datetime(2026, 11, 27, 11, 40, tzinfo=tz)
+
+    mock_data = {
+        "disruptions": [
+            {
+                "id": "dis-1",
+                "title": None,
+                "messages": [{"text": "Travaux sur la voie."}],
+            }
+        ],
+        "journeys": [
+            {
+                "nb_transfers": 0,
+                "status": "",
+                "sections": [
+                    {
+                        "type": "public_transport",
+                        "display_informations": {
+                            "commercial_mode": "TER",
+                            "network": "TER Provence Alpes-Côte d'Azur",
+                            "physical_mode": "Train Transilien",
+                            "code": "C3",
+                            "headsign": "VENTIMIGLIA",
+                            "trip_short_name": "86035",
+                            "direction": "VENTIMIGLIA (Ventimiglia)",
+                        },
+                        "stop_date_times": [
+                            {
+                                "base_departure_date_time": "20261127T122700",
+                                "departure_date_time": "20261127T122700",
+                                "stop_point": {"name": "Antibes"},
+                            }
+                        ],
+                    }
+                ],
+            }
+        ],
+    }
+
+    status = client._parse_journeys_response(
+        mock_data,
+        CommuteDirection.ANTIBES_TO_NICE,
+        query_time,
+        count=4,
+    )
+    assert len(status.departures) == 1
+    assert status.departures[0].train_number == "86035"
+    assert status.departures[0].destination == "VENTIMIGLIA (Ventimiglia)"
+    assert any("Travaux sur la voie." in d for d in status.general_disruptions)
+
 

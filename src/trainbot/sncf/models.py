@@ -20,11 +20,19 @@ class CommuteDirection(str, Enum):
 
     @property
     def origin_id(self) -> str:
-        return "stop_area:SNCF:87757674" if self == CommuteDirection.ANTIBES_TO_NICE else "stop_area:SNCF:87756056"
+        return (
+            "stop_area:SNC:FR::LMU:690f1df0-cb0a-11e8-8bfa-f784c1c7c611:"
+            if self == CommuteDirection.ANTIBES_TO_NICE
+            else "stop_area:SNC:FR::LMU:6c1a3b10-cb0a-11e8-8bfa-f784c1c7c611:"
+        )
 
     @property
     def destination_id(self) -> str:
-        return "stop_area:SNCF:87756056" if self == CommuteDirection.ANTIBES_TO_NICE else "stop_area:SNCF:87757674"
+        return (
+            "stop_area:SNC:FR::LMU:6c1a3b10-cb0a-11e8-8bfa-f784c1c7c611:"
+            if self == CommuteDirection.ANTIBES_TO_NICE
+            else "stop_area:SNC:FR::LMU:690f1df0-cb0a-11e8-8bfa-f784c1c7c611:"
+        )
 
     @property
     def reverse(self) -> CommuteDirection:

@@ -87,11 +87,11 @@ class SncfClient:
     def _format_disruption_text(dis: dict[str, Any]) -> str:
         """Format disruption title and message into clear HTML text."""
         import html
-        title = dis.get("title", "").strip()
+        title = (dis.get("title") or "").strip()
         msg_texts = [
-            m.get("text", "").strip()
-            for m in dis.get("messages", [])
-            if m.get("text", "").strip()
+            (m.get("text") or "").strip()
+            for m in dis.get("messages") or []
+            if (m.get("text") or "").strip()
         ]
         full_msg = " ".join(msg_texts)
 
@@ -195,7 +195,12 @@ class SncfClient:
                 continue
 
             display_mode = commercial_mode if commercial_mode else "TER"
-            train_number = disp_info.get("headsign") or disp_info.get("code") or display_mode
+            train_number = (
+                disp_info.get("trip_short_name")
+                or disp_info.get("headsign")
+                or disp_info.get("code")
+                or display_mode
+            )
             destination = disp_info.get("direction", direction.destination_name)
 
             # Scheduled vs Realtime departure times (prefer boarding stop call)
